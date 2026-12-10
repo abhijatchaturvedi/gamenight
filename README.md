@@ -136,7 +136,7 @@ Standard UNO rules. Each player starts with 7 cards. On your turn, play a card t
 The server fetches questions from the [Open Trivia Database](https://opentdb.com) at game start and sorts them easy → medium → hard. While questions are loading, players see a "Fetching questions…" screen; the first question appears automatically once the fetch completes (usually under a second, up to ~6 s if the API rate-limits). Each question shows 4 lettered options (A–D) with a countdown timer. Correct answers score 500–1000 points based on speed — the first player to answer correctly earns a +200 bonus (marked with ⚡). After each question the correct answer is revealed with animations alongside the updated leaderboard. The game-over ranking table shows each player's correct-answer count alongside their total score. Requires internet access when starting the game.
 
 ### 🤖 AI Interview Prep
-Quiz-style practice for AI/ML interviews, playable solo. Questions come from a built-in bank (`aiprep-questions.js`, no internet needed) covering ML fundamentals, deep learning, LLMs & GenAI, model evaluation, statistics and MLOps. Each game mixes easy, medium and hard questions, ordered from easiest to hardest, and each question shows its topic. Scoring matches Quiz. After each answer is revealed, a short explanation of the concept is shown for about 9 seconds. Add questions by appending entries to `aiprep-questions.js`.
+Quiz-style practice for AI/ML interviews, playable solo. Questions come from a built-in bank of 600+ questions (100+ per topic, no internet needed) covering ML fundamentals, deep learning, LLMs & GenAI, model evaluation, statistics and MLOps. Each game mixes easy, medium and hard questions, ordered from easiest to hardest, and each question shows its topic. Scoring matches Quiz. After each answer is revealed, a short explanation of the concept is shown for about 9 seconds. To add questions, append entries to the matching topic file in `aiprep/`.
 
 ### 🎨 Scribble
 One player draws a secret word on a shared canvas while everyone else types guesses in the chat. Faster correct guesses = more points. The drawer earns bonus points for each correct guesser. Hints appear as time runs low. Roles rotate every turn.
@@ -164,7 +164,8 @@ Classic 3×3 grid. Get three of your symbol in a row (horizontal, vertical, or d
 ```
 gamenight/
 ├── server.js            # All game logic + Socket.io events
-├── aiprep-questions.js  # AI Interview Prep question bank
+├── aiprep-questions.js  # Loads the AI Interview Prep question bank
+├── aiprep/              # Question bank, one file per topic
 ├── public/
 │   ├── index.html       # Single-page app shell
 │   ├── style.css        # Dark theme, animations
