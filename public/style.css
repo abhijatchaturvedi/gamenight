@@ -766,6 +766,21 @@ input[type="range"] { accent-color: var(--accent); width: 100%; cursor: pointer;
 .custom-time-input:focus { border-color: var(--accent2); }
 .custom-time-input::placeholder { color: var(--muted); }
 
+/* ═══════════════════ LEADERBOARD MODAL ═══════════════════ */
+.leaderboard-body { overflow-y: auto; padding: 12px 20px 20px; flex: 1; }
+.lb-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; font-size: 0.9rem; }
+.lb-row:not(.lb-head):nth-child(even) { background: rgba(255,255,255,.03); }
+.lb-row.lb-me { background: rgba(124,58,237,.18); border: 1px solid rgba(124,58,237,.35); }
+.lb-head { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.lb-rank { width: 32px; text-align: center; font-weight: 700; flex-shrink: 0; }
+.lb-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-avatar { font-size: 1.15rem; }
+.lb-main { width: 64px; text-align: right; font-weight: 800; color: var(--accent2); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.lb-stat { width: 64px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.lb-empty, .lb-note { text-align: center; color: var(--muted); padding: 28px 8px; font-size: 0.9rem; }
+.lb-note { padding: 14px 8px 0; font-size: 0.78rem; }
+@media (max-width: 480px) { .lb-stat:last-child { display: none; } .lb-main, .lb-stat { width: 52px; } }
+
 /* ═══════════════════ RULES MODAL ═══════════════════ */
 .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 1000;
   display: flex; align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(4px); }

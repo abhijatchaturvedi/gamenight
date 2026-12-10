@@ -65,6 +65,9 @@ const App = {
   myAvatar: 0,
 };
 
+const GAME_NAMES = { tictactoe: 'Tic Tac Toe', killerdoctor: 'Mongolpuri', scribble: 'Scribble', uno: 'UNO', quiz: 'Quiz', aiprep: 'AI Interview Prep' };
+const GAME_ICONS = { tictactoe: '⭕', killerdoctor: '🔪', scribble: '🎨', uno: '🃏', quiz: '❓', aiprep: '🤖' };
+
 // ═══════════════════ SETTINGS SCHEMA (client-side) ═══════════════════
 const SETTINGS_SCHEMA = {
   scribble: [
@@ -237,6 +240,82 @@ function openRules(gameType) {
     document.getElementById(`rules-${gameType}`)?.classList.add('active');
   }
 }
+
+// ═══════════════════ ALL-TIME LEADERBOARD ═══════════════════
+const Leaderboard = (() => {
+  let data = null;
+  let tab = 'all';
+  const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+  function init() {
+    const modal = document.getElementById('leaderboard-modal');
+    document.getElementById('close-leaderboard').addEventListener('click', () => modal.classList.add('hidden'));
+    modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.add('hidden'); });
+    document.getElementById('btn-leaderboard-home').addEventListener('click', () => open('all'));
+    document.getElementById('btn-leaderboard-lobby').addEventListener('click', () => open(App.gameType || 'all'));
+
+    const tabs = document.getElementById('leaderboard-tabs');
+    [['all', '🌐 All Games'], ...Object.keys(GAME_NAMES).map(g => [g, `${GAME_ICONS[g]} ${GAME_NAMES[g]}`])].forEach(([id, label]) => {
+      const b = document.createElement('button');
+      b.className = 'rules-tab'; b.dataset.tab = id; b.textContent = label;
+      b.addEventListener('click', () => { tab = id; render(); });
+      tabs.appendChild(b);
+    });
+  }
+
+  async function open(startTab) {
+    tab = startTab;
+    document.getElementById('leaderboard-modal').classList.remove('hidden');
+    document.getElementById('leaderboard-body').innerHTML = '<div class="lb-empty">Loading…</div>';
+    try {
+      data = await (await fetch('/api/ratings')).json();
+    } catch {
+      document.getElementById('leaderboard-body').innerHTML = '<div class="lb-empty">Could not load the leaderboard.</div>';
+      return;
+    }
+    render();
+  }
+
+  function render() {
+    document.querySelectorAll('#leaderboard-tabs .rules-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    const body = document.getElementById('leaderboard-body');
+    let rows;
+    if (tab === 'all') {
+      rows = data.players.map(p => {
+        const s = Object.values(p.games);
+        const games = s.reduce((n, g) => n + g.games, 0), wins = s.reduce((n, g) => n + g.wins, 0);
+        return { p, main: wins, mainLabel: 'wins', games, wins };
+      }).filter(r => r.games > 0)
+        .sort((a, b) => b.wins - a.wins || (b.wins / b.games) - (a.wins / a.games) || b.games - a.games);
+    } else {
+      rows = data.players.filter(p => p.games[tab]?.games > 0).map(p => {
+        const g = p.games[tab];
+        return { p, main: g.rating, mainLabel: 'rating', games: g.games, wins: g.wins };
+      }).sort((a, b) => b.main - a.main || b.wins - a.wins);
+    }
+    if (!rows.length) {
+      body.innerHTML = `<div class="lb-empty">No games recorded yet${tab === 'all' ? '' : ' for ' + GAME_NAMES[tab]}. Play one to get on the board!</div>`;
+      return;
+    }
+    const medals = ['🥇', '🥈', '🥉'];
+    const me = (App.myName || localStorage.getItem('gn_name') || '').trim().toLowerCase();
+    body.innerHTML =
+      `<div class="lb-row lb-head"><span class="lb-rank">#</span><span class="lb-name">Player</span>` +
+      `<span class="lb-main">${tab === 'all' ? 'Wins' : 'Rating'}</span><span class="lb-stat">W / G</span><span class="lb-stat">Win %</span></div>` +
+      rows.map((r, i) =>
+        `<div class="lb-row${r.p.name.trim().toLowerCase() === me ? ' lb-me' : ''}">` +
+        `<span class="lb-rank">${medals[i] || i + 1}</span>` +
+        `<span class="lb-name"><span class="lb-avatar">${AVATARS[r.p.avatar]?.emoji ?? '❔'}</span>${esc(r.p.name)}</span>` +
+        `<span class="lb-main">${r.main}</span>` +
+        `<span class="lb-stat">${r.wins} / ${r.games}</span>` +
+        `<span class="lb-stat">${Math.round((r.wins / r.games) * 100)}%</span></div>`
+      ).join('') +
+      (tab === 'all' ? '' : `<div class="lb-note">Elo rating, starting at ${data.startRating}. Beating higher-rated players earns more.</div>`);
+  }
+
+  return { init };
+})();
 
 // ═══════════════════ LOBBY SETTINGS ═══════════════════
 function initSettings() {
@@ -536,8 +615,7 @@ function renderLobby({ players, code, gameType, hostId, minPlayers, settings, se
   App.isHost = hostId === App.myId;
   App.currentSettings = settings || {};
 
-  const gameNames = { tictactoe: 'Tic Tac Toe', killerdoctor: 'Mongolpuri', scribble: 'Scribble', uno: 'UNO', quiz: 'Quiz', aiprep: 'AI Interview Prep' };
-  document.getElementById('lobby-title').textContent = gameNames[gameType] || 'Lobby';
+  document.getElementById('lobby-title').textContent = GAME_NAMES[gameType] || 'Lobby';
   document.getElementById('lobby-code').textContent = code;
 
   const grid = document.getElementById('lobby-players');
@@ -639,6 +717,10 @@ App.socket.on('lobby:settings', settings => {
 });
 
 App.socket.on('notification', msg => toast(msg));
+App.socket.on('ratings:update', ({ game, rating, delta }) => {
+  const sign = delta > 0 ? '+' : delta < 0 ? '−' : '±';
+  toast(`🏆 ${GAME_NAMES[game] || game} rating: ${rating} (${sign}${Math.abs(delta)})`, 5000, delta > 0 ? 'success' : '');
+});
 App.socket.on('game:starting', () => showCountdown());
 App.socket.on('game:back_to_lobby', () => showView('lobby'));
 
@@ -674,6 +756,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initHome();
   initLobby();
   initRulesModal();
+  Leaderboard.init();
   initSettings();
   TicTacToe.init();
   KillerDoctor.init();

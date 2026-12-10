@@ -50,6 +50,7 @@ Run one command → share the URL → play instantly.
 - ⚙️ **Configurable** — host adjusts timers, rounds, match format before game starts
 - 📖 **Built-in rules** — tap "How to Play" to learn any game
 - 🔄 **Reconnect support** — refresh the page and jump back in
+- 🏆 **All-time leaderboard** — every player gets an Elo rating per game (starting at 1000) plus wins and games played, saved on the server in `data/ratings.json` across restarts. Players are identified by name. Open it from **🏆 Leaderboard** on the home or lobby screen.
 - 👻 **Spectator mode** — eliminated players watch the action
 - 🌙 **Dark UI** — polished animations, countdown timers, role cards
 
@@ -166,6 +167,7 @@ gamenight/
 ├── server.js            # All game logic + Socket.io events
 ├── aiprep-questions.js  # Loads the AI Interview Prep question bank
 ├── aiprep/              # Question bank, one file per topic
+├── ratings.js           # All-time Elo ratings (saved to data/ratings.json)
 ├── public/
 │   ├── index.html       # Single-page app shell
 │   ├── style.css        # Dark theme, animations

@@ -5,12 +5,14 @@ const path = require('path');
 const os = require('os');
 const { Bonjour } = require('bonjour-service');
 const AI_PREP_QUESTIONS = require('./aiprep-questions');
+const ratings = require('./ratings');
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
 app.use(express.static(path.join(__dirname, 'public')));
+app.get('/api/ratings', (req, res) => res.json(ratings.leaderboard()));
 
 const rooms = new Map();
 const playerRooms = new Map(); // socketId -> roomCode
@@ -107,6 +109,7 @@ io.on('connection', socket => {
       code, gameType,
       host: socket.id,
       players: new Map([[socket.id, { id: socket.id, name: playerName.trim(), avatar: Number(avatar) || 0 }]]),
+      known: new Map([[socket.id, { name: playerName.trim(), avatar: Number(avatar) || 0 }]]), // every id ever seen, for ratings
       status: 'lobby',
       gameState: null,
       timers: [],
@@ -132,6 +135,7 @@ io.on('connection', socket => {
       if (room.host === existing.id) room.host = socket.id;
       existing.id = socket.id;
       room.players.set(socket.id, existing);
+      room.known.set(socket.id, { name: existing.name, avatar: existing.avatar });
       playerRooms.set(socket.id, upper);
       socket.join(upper);
       socket.emit('room:joined', { code: upper, isHost: room.host === socket.id, gameType: room.gameType });
@@ -150,6 +154,7 @@ io.on('connection', socket => {
       socket.emit('room:error', { msg: 'That avatar is already taken in this room. Please choose a different avatar.' }); return;
     }
     room.players.set(socket.id, { id: socket.id, name, avatar: av });
+    room.known.set(socket.id, { name, avatar: av });
     playerRooms.set(socket.id, upper);
     socket.join(upper);
     socket.emit('room:joined', { code: upper, isHost: false, gameType: room.gameType });
@@ -441,6 +446,38 @@ function recordResult(room, winnerIds, allIds) {
   winnerIds.forEach(pid => { if (room.sessionStats[pid]) room.sessionStats[pid].wins++; });
 }
 
+// ─────────────────────── ALL-TIME RATINGS ───────────────────────
+
+function who(room, id) {
+  const p = room.players.get(id) || room.known?.get(id);
+  return p ? { id, name: p.name, avatar: p.avatar ?? 0 } : null;
+}
+
+// Group ids into tied ranks, best first. `score(id)` higher = better.
+function rankGroups(room, ids, score) {
+  const sorted = [...ids].sort((a, b) => score(b) - score(a));
+  const groups = [];
+  sorted.forEach((id, i) => {
+    const p = who(room, id); if (!p) return;
+    if (i > 0 && score(id) === score(sorted[i - 1]) && groups.length) groups[groups.length - 1].push(p);
+    else groups.push([p]);
+  });
+  return groups;
+}
+
+function announceRatings(room, changes) {
+  changes.forEach(c => io.to(c.id).emit('ratings:update', c));
+}
+
+function rateRanked(room, groups) {
+  announceRatings(room, ratings.recordRanked(room.gameType, groups));
+}
+
+function rateTeams(room, winnerIds, loserIds) {
+  const map = ids => ids.map(id => who(room, id)).filter(Boolean);
+  announceRatings(room, ratings.recordTeams(room.gameType, map(winnerIds), map(loserIds)));
+}
+
 // ─────────────────────── TIC TAC TOE ───────────────────────
 
 function nextPow2(n) { let p = 1; while (p < n) p <<= 1; return p; }
@@ -587,6 +624,8 @@ function tttMove(room, socket, index) {
   const win = tttWin(gs.board);
   if (win) {
     gs.winner = socket.id; gs.winnerSymbol = sym; gs.winLine = win;
+    const loserId = sym === 'X' ? gs.players.O.id : gs.players.X.id;
+    rateRanked(room, [[who(room, socket.id)], [who(room, loserId)]].map(g => g.filter(Boolean)));
     if (gs.mode === 'tournament') {
       gs.rounds[gs.currentRound][gs.currentMatch].winner = socket.id;
       io.to(room.code).emit('ttt:state', tttPublic(gs));
@@ -605,6 +644,7 @@ function tttMove(room, socket, index) {
     }
   } else if (gs.board.every(Boolean)) {
     gs.winner = 'draw';
+    rateRanked(room, [[gs.players.X.id, gs.players.O.id].map(id => who(room, id)).filter(Boolean)]);
     io.to(room.code).emit('ttt:state', tttPublic(gs));
     if (gs.mode === 'tournament') {
       const { p1, p2 } = gs.rounds[gs.currentRound][gs.currentMatch];
@@ -795,6 +835,7 @@ function endKD(room, win) {
     ? allKdIds.filter(id => gs.playerData[id]?.role !== 'killer')
     : [kdKiller?.id].filter(Boolean);
   recordResult(room, winnerIds, allKdIds);
+  if (win.winner !== 'abandoned') rateTeams(room, winnerIds, allKdIds.filter(id => !winnerIds.includes(id)));
   io.to(room.code).emit('kd:game_over', {
     winner: win.winner, reason: win.reason,
     allPlayers: Object.values(gs.playerData).map(p => ({ ...kdPub(p), role: p.role, alive: p.alive })),
@@ -951,6 +992,7 @@ function endScribbleGame(room) {
   const gs = room.gameState; gs.phase='game_over'; room.status='ended';
   const ranked = scribblePlayers(room).sort((a,b)=>(gs.scores[b.id]||0)-(gs.scores[a.id]||0));
   if (ranked[0]) recordResult(room, [ranked[0].id]);
+  rateRanked(room, rankGroups(room, Object.keys(gs.scores), id => gs.scores[id] || 0));
   io.to(room.code).emit('scribble:game_over', { scores:gs.scores, players:ranked, winner:ranked[0] });
 }
 
@@ -1210,6 +1252,8 @@ function endUno(room, winnerId) {
   gs.phase = 'game_over';
   room.status = 'ended';
   recordResult(room, [winnerId], gs.playerOrder);
+  rateRanked(room, [[who(room, winnerId)].filter(Boolean),
+    ...rankGroups(room, gs.playerOrder.filter(id => id !== winnerId), id => -(gs.hands[id]?.length ?? 0))]);
   io.to(room.code).emit('uno:game_over', {
     winnerId, winnerName: gs.players[winnerId]?.name,
     scores: Object.fromEntries(gs.playerOrder.map(id => [id, gs.hands[id]?.length ?? 0])),
@@ -1387,6 +1431,7 @@ function endQuiz(room) {
   gs.phase = 'gameover';
   const players = [...room.players.values()];
   recordResult(room, [players.sort((a, b) => (gs.scores[b.id] || 0) - (gs.scores[a.id] || 0))[0]?.id], players.map(p => p.id));
+  rateRanked(room, rankGroups(room, Object.keys(gs.scores), id => gs.scores[id] || 0));
   io.to(room.code).emit('quiz:state', quizPublic(gs, room));
 }
 

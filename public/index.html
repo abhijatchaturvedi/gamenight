@@ -92,6 +92,7 @@
     </div>
 
     <button id="btn-rules-home" class="btn-rules-link">📖 How to Play</button>
+    <button id="btn-leaderboard-home" class="btn-rules-link">🏆 All-time Leaderboard</button>
     <div id="home-error" class="error-msg hidden"></div>
   </div>
 </div>
@@ -111,6 +112,7 @@
       </div>
       <div class="lobby-header-actions">
         <button id="btn-rules-lobby" class="btn-ghost btn-sm">📖 Rules</button>
+        <button id="btn-leaderboard-lobby" class="btn-ghost btn-sm">🏆 Leaderboard</button>
         <button id="btn-leave" class="btn-ghost">Leave</button>
       </div>
     </div>
@@ -592,6 +594,17 @@
 </div>
 
 <!-- ══════════════════════ RULES MODAL ══════════════════════ -->
+<div id="leaderboard-modal" class="modal-overlay hidden">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>🏆 All-time Leaderboard</h2>
+      <button id="close-leaderboard" class="btn-icon modal-close">✕</button>
+    </div>
+    <div class="rules-game-tabs" id="leaderboard-tabs"></div>
+    <div class="leaderboard-body" id="leaderboard-body"></div>
+  </div>
+</div>
+
 <div id="rules-modal" class="modal-overlay hidden">
   <div class="modal-box">
     <div class="modal-header">
