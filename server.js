@@ -4,6 +4,7 @@ const { Server } = require('socket.io');
 const path = require('path');
 const os = require('os');
 const { Bonjour } = require('bonjour-service');
+const AI_PREP_QUESTIONS = require('./aiprep-questions');
 
 const app = express();
 const server = http.createServer(app);
@@ -23,6 +24,7 @@ function defaultSettings(gameType) {
     case 'tictactoe':    return { bestOf: 0 };
     case 'uno':          return {};
     case 'quiz':         return { numQuestions: 15, timePerQuestion: 20 };
+    case 'aiprep':       return { numQuestions: 15, timePerQuestion: 30 };
     default:             return {};
   }
 }
@@ -49,6 +51,10 @@ function validateSettings(incoming, gameType) {
       if ([10,15,20,25].includes(n('numQuestions')))  out.numQuestions    = n('numQuestions');
       if ([10,15,20,30].includes(n('timePerQuestion'))) out.timePerQuestion = n('timePerQuestion');
       break;
+    case 'aiprep':
+      if ([10,15,20,25].includes(n('numQuestions')))     out.numQuestions    = n('numQuestions');
+      if ([15,20,30,45,60].includes(n('timePerQuestion'))) out.timePerQuestion = n('timePerQuestion');
+      break;
   }
   return out;
 }
@@ -65,7 +71,8 @@ function uniqueCode() { let c; do { c = genCode(); } while (rooms.has(c)); retur
 function getRoom(sid) { const code = playerRooms.get(sid); return code ? rooms.get(code) : null; }
 function clearTimers(room) { (room.timers||[]).forEach(clearTimeout); room.timers = []; }
 function addTimer(room, fn, ms) { if (!room.timers) room.timers = []; const t = setTimeout(fn, ms); room.timers.push(t); return t; }
-function minPlayers(g) { return { tictactoe: 2, killerdoctor: 4, scribble: 3, uno: 2, quiz: 2 }[g] ?? 2; }
+function minPlayers(g) { return { tictactoe: 2, killerdoctor: 4, scribble: 3, uno: 2, quiz: 2, aiprep: 1 }[g] ?? 2; }
+const GAME_STARTERS = { tictactoe: startTTT, killerdoctor: startKD, scribble: startScribble, uno: startUno, quiz: startQuiz, aiprep: startQuiz };
 
 function broadcastLobby(room) {
   io.to(room.code).emit('lobby:update', {
@@ -194,7 +201,7 @@ io.on('connection', socket => {
     }
     room.status = 'playing';
     io.to(room.code).emit('game:starting');
-    addTimer(room, () => ({ tictactoe: startTTT, killerdoctor: startKD, scribble: startScribble, uno: startUno, quiz: startQuiz })[room.gameType]?.(room), 3200);
+    addTimer(room, () => GAME_STARTERS[room.gameType]?.(room), 3200);
   });
 
   socket.on('game:action', data => {
@@ -278,6 +285,7 @@ function sendReconnectState(room, socket) {
       if (gs.hands[socket.id]) socket.emit('uno:hand', { hand: gs.hands[socket.id] });
       break;
     case 'quiz':
+    case 'aiprep':
       if (gs.phase === 'loading') { socket.emit('quiz:state', { phase: 'loading' }); break; }
       socket.emit('quiz:state', quizPublic(gs, room));
       if (gs.phase === 'question' && gs.answers[socket.id])
@@ -291,7 +299,7 @@ function restartGame(room) {
   room.status = 'playing';
   room.gameState = null;
   io.to(room.code).emit('game:starting');
-  addTimer(room, () => ({ tictactoe: startTTT, killerdoctor: startKD, scribble: startScribble, uno: startUno, quiz: startQuiz })[room.gameType]?.(room), 3200);
+  addTimer(room, () => GAME_STARTERS[room.gameType]?.(room), 3200);
 }
 
 function handleAction(room, socket, data) {
@@ -304,7 +312,8 @@ function handleAction(room, socket, data) {
     case 'killerdoctor': kdAction(room, socket, data); break;
     case 'scribble':     scribbleAction(room, socket, data); break;
     case 'uno':          unoAction(room, socket, data); break;
-    case 'quiz':         quizAction(room, socket, data); break;
+    case 'quiz':
+    case 'aiprep':       quizAction(room, socket, data); break;
   }
 }
 
@@ -380,7 +389,8 @@ function onPlayerDisconnect(room, sid, name) {
       }
       break;
     }
-    case 'quiz': {
+    case 'quiz':
+    case 'aiprep': {
       delete gs.scores[sid];
       delete gs.correctCounts?.[sid];
       if (gs.phase === 'question' && room.players.size > 0) {
@@ -1209,7 +1219,30 @@ function endUno(room, winnerId) {
 
 // ─────────────────────────── QUIZ ───────────────────────────
 
-const QUIZ_REVEAL_MS = 4000;
+const QUIZ_REVEAL_MS   = 4000;
+const AIPREP_REVEAL_MS = 9000; // longer so players can read the explanation
+
+// Pick n questions from the local AI/ML bank with a balanced difficulty mix,
+// ordered easy → medium → hard, with options shuffled.
+function pickAiPrepQuestions(n) {
+  const diffs = ['easy', 'medium', 'hard'];
+  const pools = Object.fromEntries(diffs.map(d => [d, shuffleArr(AI_PREP_QUESTIONS.filter(q => q.difficulty === d))]));
+  const picked = { easy: [], medium: [], hard: [] };
+  let total = 0, i = 0;
+  // Round-robin across difficulties; skips any pool that runs dry.
+  while (total < n && diffs.some(d => pools[d].length)) {
+    const d = diffs[i++ % 3];
+    if (pools[d].length) { picked[d].push(pools[d].pop()); total++; }
+  }
+  return diffs.flatMap(d => picked[d]).map(q => ({
+    question: q.question,
+    correctAnswer: q.answer,
+    options: shuffleArr([q.answer, ...q.wrong]),
+    difficulty: q.difficulty,
+    topic: q.topic,
+    explanation: q.explanation,
+  }));
+}
 
 async function fetchQuizQuestions(n = 15) {
   const decode = s => decodeURIComponent(s);
@@ -1242,11 +1275,18 @@ async function startQuiz(room) {
   const scores = {};
   const correctCounts = {};
   [...room.players.keys()].forEach(id => { scores[id] = 0; correctCounts[id] = 0; });
-  room.gameState = { type: 'quiz', questions: [], currentQ: 0, phase: 'loading', answers: {}, results: null, scores, correctCounts, timeLimitMs, questionStartTime: 0 };
-  io.to(room.code).emit('quiz:state', { phase: 'loading' });
+  const isAiPrep = room.gameType === 'aiprep';
+  room.gameState = { type: room.gameType, questions: [], currentQ: 0, phase: 'loading', answers: {}, results: null, scores, correctCounts, timeLimitMs, questionStartTime: 0,
+    revealMs: isAiPrep ? AIPREP_REVEAL_MS : QUIZ_REVEAL_MS };
   try {
-    const questions = await fetchQuizQuestions(numQ);
-    if (room.status !== 'playing') return;
+    let questions;
+    if (isAiPrep) {
+      questions = pickAiPrepQuestions(numQ);
+    } else {
+      io.to(room.code).emit('quiz:state', { phase: 'loading' });
+      questions = await fetchQuizQuestions(numQ);
+      if (room.status !== 'playing') return;
+    }
     room.gameState.questions = questions;
     room.gameState.phase = 'question';
     room.gameState.questionStartTime = Date.now();
@@ -1270,6 +1310,7 @@ function quizPublic(gs, room) {
     questionIndex: gs.currentQ,
     totalQuestions: gs.questions.length,
     difficulty: q.difficulty,
+    topic: q.topic ?? null,
     question: q.question,
     options: q.options,
     timeLimitMs: gs.timeLimitMs,
@@ -1277,6 +1318,7 @@ function quizPublic(gs, room) {
     answersIn: Object.keys(gs.answers).length,
     totalPlayers: room.players.size,
     correctAnswer: gs.phase === 'question' ? null : q.correctAnswer,
+    explanation: gs.phase === 'question' ? null : (q.explanation ?? null),
     results: gs.phase === 'question' ? null : gs.results,
     scores: gs.scores,
     correctCounts: gs.correctCounts,
@@ -1326,7 +1368,7 @@ function quizReveal(room) {
   gs.phase = 'reveal';
   io.to(room.code).emit('quiz:state', quizPublic(gs, room));
   const isLast = gs.currentQ >= gs.questions.length - 1;
-  addTimer(room, () => isLast ? endQuiz(room) : advanceQuiz(room), QUIZ_REVEAL_MS);
+  addTimer(room, () => isLast ? endQuiz(room) : advanceQuiz(room), gs.revealMs ?? QUIZ_REVEAL_MS);
 }
 
 function advanceQuiz(room) {

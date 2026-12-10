@@ -92,6 +92,12 @@ const SETTINGS_SCHEMA = {
     { id: 'timePerQuestion', label: 'Time per Question', default: 20,
       options: [{v:10,l:'10 sec'},{v:15,l:'15 sec'},{v:20,l:'20 sec ★'},{v:30,l:'30 sec'}] },
   ],
+  aiprep: [
+    { id: 'numQuestions', label: 'Questions', default: 15,
+      options: [{v:10,l:'10 questions'},{v:15,l:'15 questions ★'},{v:20,l:'20 questions'},{v:25,l:'25 questions'}] },
+    { id: 'timePerQuestion', label: 'Time per Question', default: 30,
+      options: [{v:15,l:'15 sec'},{v:20,l:'20 sec'},{v:30,l:'30 sec ★'},{v:45,l:'45 sec'},{v:60,l:'60 sec'}] },
+  ],
 };
 
 // ═══════════════════ VIEW MANAGEMENT ═══════════════════
@@ -530,7 +536,7 @@ function renderLobby({ players, code, gameType, hostId, minPlayers, settings, se
   App.isHost = hostId === App.myId;
   App.currentSettings = settings || {};
 
-  const gameNames = { tictactoe: 'Tic Tac Toe', killerdoctor: 'Mongolpuri', scribble: 'Scribble', uno: 'UNO' };
+  const gameNames = { tictactoe: 'Tic Tac Toe', killerdoctor: 'Mongolpuri', scribble: 'Scribble', uno: 'UNO', quiz: 'Quiz', aiprep: 'AI Interview Prep' };
   document.getElementById('lobby-title').textContent = gameNames[gameType] || 'Lobby';
   document.getElementById('lobby-code').textContent = code;
 
@@ -575,7 +581,7 @@ function renderLobby({ players, code, gameType, hostId, minPlayers, settings, se
 
   const enough = players.length >= minPlayers;
   document.getElementById('lobby-status').textContent = enough
-    ? `${players.length} players ready — host can start!`
+    ? `${players.length} player${players.length === 1 ? '' : 's'} ready — host can start!`
     : `Waiting for players… (${players.length}/${minPlayers} minimum)`;
 
   const startBtn = document.getElementById('btn-start');

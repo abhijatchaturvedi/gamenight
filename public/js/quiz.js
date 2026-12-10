@@ -3,6 +3,7 @@ const QUIZ = (() => {
   let myAnswer = null;
   let timerInterval = null;
   const LETTERS = ['A', 'B', 'C', 'D'];
+  const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
   // ─── Init ───────────────────────────────────────────────────
 
@@ -95,6 +96,8 @@ const QUIZ = (() => {
     document.getElementById('quiz-answer-status').textContent = 'This may take a few seconds';
     document.getElementById('quiz-answer-status').className = 'quiz-answer-status';
     document.getElementById('quiz-score-delta').classList.add('hidden');
+    document.getElementById('quiz-explanation').classList.add('hidden');
+    document.getElementById('quiz-topic-badge').classList.add('hidden');
     document.getElementById('quiz-timer-bar').style.width = '0%';
     document.getElementById('quiz-timer-num').textContent = '';
     document.querySelectorAll('.quiz-opt').forEach(btn => {
@@ -111,7 +114,15 @@ const QUIZ = (() => {
     renderOptions();
     renderStatus();
     renderDelta();
+    renderExplanation();
     renderSidebar();
+  }
+
+  function renderExplanation() {
+    const el = document.getElementById('quiz-explanation');
+    if (state?.phase !== 'reveal' || !state.explanation) { el.classList.add('hidden'); return; }
+    el.innerHTML = `<span class="quiz-explanation-label">💡 Why</span>${esc(state.explanation)}`;
+    el.classList.remove('hidden');
   }
 
   function renderHeader() {
@@ -119,6 +130,9 @@ const QUIZ = (() => {
     const badge = document.getElementById('quiz-diff-badge');
     badge.textContent = state.difficulty.charAt(0).toUpperCase() + state.difficulty.slice(1);
     badge.className = 'quiz-diff-badge diff-' + state.difficulty;
+    const topic = document.getElementById('quiz-topic-badge');
+    topic.textContent = state.topic || '';
+    topic.classList.toggle('hidden', !state.topic);
   }
 
   function renderQuestion() {
@@ -133,7 +147,7 @@ const QUIZ = (() => {
 
       btn.innerHTML =
         `<span class="quiz-opt-letter">${LETTERS[i]}</span>` +
-        `<span class="quiz-opt-text">${text}</span>`;
+        `<span class="quiz-opt-text">${esc(text)}</span>`;
 
       if (state?.phase === 'reveal') {
         btn.disabled = true;
@@ -229,7 +243,7 @@ const QUIZ = (() => {
       row.innerHTML =
         `<span class="quiz-sidebar-rank">${rank + 1}</span>` +
         `<span class="quiz-sidebar-avatar">${AVATARS[player?.avatar ?? 0]?.emoji ?? '?'}</span>` +
-        `<span class="quiz-sidebar-name">${player?.name ?? '?'}</span>` +
+        `<span class="quiz-sidebar-name">${esc(player?.name ?? '?')}</span>` +
         deltaHtml +
         `<span class="quiz-sidebar-score">${score}</span>`;
       listEl.appendChild(row);
@@ -257,7 +271,7 @@ const QUIZ = (() => {
       row.classList.add('score-row-in');
       row.innerHTML =
         `<span class="quiz-rank">${medals[i] ?? (i + 1) + '.'}</span>` +
-        `<span class="quiz-player-name">${state.players?.[id]?.name ?? '?'}</span>` +
+        `<span class="quiz-player-name">${esc(state.players?.[id]?.name ?? '?')}</span>` +
         `<span class="quiz-correct-count">${correct}/${total}</span>` +
         `<span class="quiz-total-score">${score} <span class="quiz-pts-label">pts</span></span>`;
       scoresEl.appendChild(row);

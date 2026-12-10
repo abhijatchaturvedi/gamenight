@@ -6,7 +6,7 @@
 [![Socket.io](https://img.shields.io/badge/Socket.io-4.7-010101?style=flat-square&logo=socketdotio)](https://socket.io)
 [![Express](https://img.shields.io/badge/Express-4.18-000000?style=flat-square&logo=express)](https://expressjs.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7c3aed?style=flat-square)](LICENSE)
-[![Games](https://img.shields.io/badge/games-5-blueviolet?style=flat-square)](#-games)
+[![Games](https://img.shields.io/badge/games-6-blueviolet?style=flat-square)](#-games)
 [![Multiplayer](https://img.shields.io/badge/play-local%20network-0ea5e9?style=flat-square)](#-network-play)
 [![No frameworks](https://img.shields.io/badge/frontend-vanilla%20JS-f59e0b?style=flat-square)](#)
 
@@ -33,6 +33,7 @@ Run one command → share the URL → play instantly.
 | 🔪 | **Mongolpuri** | 4–15 | Social deduction — lies, trust, and midnight murder |
 | 🃏 | **UNO** | 2+ | Classic card game with skips, reverses, and wild cards |
 | 🧠 | **Quiz** | 2+ | 15-question trivia from the internet — faster answers score more |
+| 🤖 | **AI Interview Prep** | 1+ | AI & ML interview questions with explanations — practice solo or compete |
 | ⭕ | **Tic Tac Toe** | 2+ | Classic 1v1 with score tracking and match formats |
 | 🎨 | **Scribble** | 3+ | Draw a word while your friends race to guess it |
 
@@ -115,6 +116,7 @@ The room creator can tune settings in the lobby before the game starts. Everyone
 | ⭕ Tic Tac Toe | Free play · Best of 3 / 5 / 7 |
 | 🃏 UNO | No configurable settings — standard rules apply |
 | 🧠 Quiz | Questions (10 / 15 / 20 / 25) · Time per question (10 / 15 / 20 / 30 s) |
+| 🤖 AI Interview Prep | Questions (10 / 15 / 20 / 25) · Time per question (15 / 20 / 30 / 45 / 60 s) |
 
 ---
 
@@ -132,6 +134,9 @@ Standard UNO rules. Each player starts with 7 cards. On your turn, play a card t
 
 ### 🧠 Quiz
 The server fetches questions from the [Open Trivia Database](https://opentdb.com) at game start and sorts them easy → medium → hard. While questions are loading, players see a "Fetching questions…" screen; the first question appears automatically once the fetch completes (usually under a second, up to ~6 s if the API rate-limits). Each question shows 4 lettered options (A–D) with a countdown timer. Correct answers score 500–1000 points based on speed — the first player to answer correctly earns a +200 bonus (marked with ⚡). After each question the correct answer is revealed with animations alongside the updated leaderboard. The game-over ranking table shows each player's correct-answer count alongside their total score. Requires internet access when starting the game.
+
+### 🤖 AI Interview Prep
+Quiz-style practice for AI/ML interviews, playable solo. Questions come from a built-in bank (`aiprep-questions.js`, no internet needed) covering ML fundamentals, deep learning, LLMs & GenAI, model evaluation, statistics and MLOps. Each game mixes easy, medium and hard questions, ordered from easiest to hardest, and each question shows its topic. Scoring matches Quiz. After each answer is revealed, a short explanation of the concept is shown for about 9 seconds. Add questions by appending entries to `aiprep-questions.js`.
 
 ### 🎨 Scribble
 One player draws a secret word on a shared canvas while everyone else types guesses in the chat. Faster correct guesses = more points. The drawer earns bonus points for each correct guesser. Hints appear as time runs low. Roles rotate every turn.
@@ -159,6 +164,7 @@ Classic 3×3 grid. Get three of your symbol in a row (horizontal, vertical, or d
 ```
 gamenight/
 ├── server.js            # All game logic + Socket.io events
+├── aiprep-questions.js  # AI Interview Prep question bank
 ├── public/
 │   ├── index.html       # Single-page app shell
 │   ├── style.css        # Dark theme, animations
@@ -168,7 +174,7 @@ gamenight/
 │       ├── tictactoe.js     # Tic Tac Toe client UI
 │       ├── scribble.js      # Scribble canvas + chat
 │       ├── uno.js           # UNO client UI
-│       └── quiz.js          # Quiz client UI
+│       └── quiz.js          # Quiz + AI Interview Prep client UI
 ├── start.bat            # Windows one-click launcher
 ├── start.sh             # macOS / Linux launcher
 └── package.json

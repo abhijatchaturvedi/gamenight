@@ -49,6 +49,12 @@
         <p>15-question trivia challenge</p>
         <span class="badge">2+ players</span>
       </div>
+      <div class="game-card" data-game="aiprep">
+        <div class="game-icon">🤖</div>
+        <h3>AI Interview Prep</h3>
+        <p>AI &amp; ML interview questions</p>
+        <span class="badge">1+ players</span>
+      </div>
     </div>
   </div>
 
@@ -542,6 +548,7 @@
         <div class="quiz-progress">
           <span id="quiz-q-num">Q 1 / 15</span>
           <span id="quiz-diff-badge" class="quiz-diff-badge">Easy</span>
+          <span id="quiz-topic-badge" class="quiz-topic-badge hidden"></span>
         </div>
         <div class="quiz-timer-wrap">
           <div class="quiz-timer-track">
@@ -565,6 +572,7 @@
         </div>
 
         <div id="quiz-score-delta" class="quiz-score-delta hidden"></div>
+        <div id="quiz-explanation" class="quiz-explanation hidden"></div>
       </div>
 
     </div>
@@ -596,6 +604,7 @@
       <button class="rules-tab" data-game="scribble">🎨 Scribble</button>
       <button class="rules-tab" data-game="uno">🃏 UNO</button>
       <button class="rules-tab" data-game="quiz">🧠 Quiz</button>
+      <button class="rules-tab" data-game="aiprep">🤖 AI Prep</button>
     </div>
 
     <!-- Killer Doctor Rules -->
@@ -745,6 +754,25 @@
         <div class="rules-win-card"><span class="win-icon">🧠</span><strong>Highest score after 15 questions wins.</strong> Ties go to whoever was consistently faster across all correct answers.</div>
       </div>
       <div class="rules-tip">💡 <strong>Tip:</strong> Questions are randomised from thousands of categories — expect anything from science to pop culture!</div>
+    </div>
+
+    <!-- AI Interview Prep Rules -->
+    <div id="rules-aiprep" class="rules-content">
+      <p class="rules-intro">Quiz-style practice for AI &amp; Machine Learning interviews. Play solo or race your friends. Every answer comes with an explanation.</p>
+
+      <h3>📋 Format</h3>
+      <div class="rules-steps">
+        <div class="rules-step"><span class="step-num">1</span><div>Questions come from a built-in bank covering <strong>ML fundamentals, deep learning, LLMs &amp; GenAI, model evaluation, statistics and MLOps</strong>. No internet needed.</div></div>
+        <div class="rules-step"><span class="step-num">2</span><div>Each game mixes <strong>Easy, Medium and Hard</strong> questions, ordered from easiest to hardest. Each question shows its topic.</div></div>
+        <div class="rules-step"><span class="step-num">3</span><div>Pick one of <strong>4 options</strong> before the timer runs out. Correct answers score <strong>500–1000 points</strong> based on speed, plus <strong>+200</strong> for the first correct answer.</div></div>
+        <div class="rules-step"><span class="step-num">4</span><div>After each question, the correct answer is revealed with a <strong>short explanation</strong> of the concept.</div></div>
+      </div>
+
+      <h3>🏆 Win Condition</h3>
+      <div class="rules-wins">
+        <div class="rules-win-card"><span class="win-icon">🤖</span><strong>Highest score at the end wins.</strong> Playing solo? Try to beat your correct-answer count.</div>
+      </div>
+      <div class="rules-tip">💡 <strong>Tip:</strong> Read the explanations even when you get it right. Interviewers usually ask "why?" next.</div>
     </div>
   </div>
 </div>
