@@ -144,10 +144,10 @@ The server fetches questions from the [Open Trivia Database](https://opentdb.com
 Quiz-style practice for AI/ML interviews, playable solo. Questions come from a built-in bank of 600+ questions (100+ per topic, no internet needed) covering ML fundamentals, deep learning, LLMs & GenAI, model evaluation, statistics and MLOps. Each game mixes easy, medium and hard questions, ordered from easiest to hardest, and each question shows its topic. Scoring matches Quiz. After each answer is revealed, a short explanation of the concept is shown for about 9 seconds. To add questions, append entries to the matching topic file in `aiprep/`.
 
 ### 🧩 DSA Prep
-Quiz-style data structures and algorithms practice, playable solo. It covers complexity, arrays & hashing, linked lists/stacks/queues, trees & heaps, graphs, sorting & searching, and DP/greedy/recursion (`dsa-questions.js`, 146 questions). Some questions include a code snippet. Scoring and explanations work as in AI Interview Prep.
+Quiz-style data structures and algorithms practice, playable solo. It covers complexity, arrays & hashing, linked lists/stacks/queues, trees & heaps, graphs, sorting & searching, and DP/greedy/recursion: 737 questions, 100+ per topic, in `dsa/` (one file per topic). Some questions include a code snippet. Scoring and explanations work as in AI Interview Prep.
 
 ### 🔍 Code Detective
-Code-reading practice in Python, JavaScript, Java and C++ (`codeprep-questions.js`, 120 questions). There are three question types: **output** (what does it print?), **runtime error** (what happens when it runs?) and **bug hunt** (what's wrong with it?). Snippets are shown in a code block. Every output and runtime-error answer was checked by running the snippet.
+Code-reading practice in Python, JavaScript, Java and C++: 353 questions in `codeprep/`. There are three question types, each with 100+ questions: **output** (what does it print?), **runtime error** (what happens when it runs? Sometimes the answer is that it runs fine) and **bug hunt** (what's wrong with it?). Snippets are shown in a code block. Every output and runtime-error answer is checked by running the snippet: `node scripts/verify-codeprep.js` (needs `python` and `node`).
 
 ### 🎨 Scribble
 One player draws a secret word on a shared canvas while everyone else types guesses in the chat. Faster correct guesses = more points. The drawer earns bonus points for each correct guesser. Hints appear as time runs low. Roles rotate every turn.
@@ -178,8 +178,12 @@ gamenight/
 ├── aiprep-questions.js  # Loads the AI Interview Prep question bank
 ├── aiprep/              # Question bank, one file per topic
 ├── ratings.js           # All-time Elo ratings (saved to data/ratings.json)
-├── dsa-questions.js     # DSA Prep question bank
-├── codeprep-questions.js # Code Detective question bank
+├── dsa-questions.js     # Loads the DSA Prep question bank
+├── dsa/                 # DSA questions, one file per topic
+├── codeprep-questions.js # Loads the Code Detective question bank
+├── codeprep/            # Code Detective questions: output, runtime, bugs
+├── scripts/
+│   └── verify-codeprep.js # Runs every snippet to check the stored answers
 ├── public/
 │   ├── index.html       # Single-page app shell
 │   ├── style.css        # Dark theme, animations
