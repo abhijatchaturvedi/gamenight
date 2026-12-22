@@ -65,8 +65,8 @@ const App = {
   myAvatar: 0,
 };
 
-const GAME_NAMES = { tictactoe: 'Tic Tac Toe', killerdoctor: 'Mongolpuri', scribble: 'Scribble', uno: 'UNO', quiz: 'Quiz', aiprep: 'AI Interview Prep' };
-const GAME_ICONS = { tictactoe: '⭕', killerdoctor: '🔪', scribble: '🎨', uno: '🃏', quiz: '❓', aiprep: '🤖' };
+const GAME_NAMES = { tictactoe: 'Tic Tac Toe', killerdoctor: 'Mongolpuri', scribble: 'Scribble', uno: 'UNO', quiz: 'Quiz', aiprep: 'AI Interview Prep', dsa: 'DSA Prep', codeprep: 'Code Detective' };
+const GAME_ICONS = { tictactoe: '⭕', killerdoctor: '🔪', scribble: '🎨', uno: '🃏', quiz: '❓', aiprep: '🤖', dsa: '🧩', codeprep: '🔍' };
 
 // ═══════════════════ SETTINGS SCHEMA (client-side) ═══════════════════
 const SETTINGS_SCHEMA = {
@@ -100,6 +100,18 @@ const SETTINGS_SCHEMA = {
       options: [{v:10,l:'10 questions'},{v:15,l:'15 questions ★'},{v:20,l:'20 questions'},{v:25,l:'25 questions'}] },
     { id: 'timePerQuestion', label: 'Time per Question', default: 30,
       options: [{v:15,l:'15 sec'},{v:20,l:'20 sec'},{v:30,l:'30 sec ★'},{v:45,l:'45 sec'},{v:60,l:'60 sec'}] },
+  ],
+  dsa: [
+    { id: 'numQuestions', label: 'Questions', default: 15,
+      options: [{v:10,l:'10 questions'},{v:15,l:'15 questions ★'},{v:20,l:'20 questions'},{v:25,l:'25 questions'}] },
+    { id: 'timePerQuestion', label: 'Time per Question', default: 30,
+      options: [{v:15,l:'15 sec'},{v:20,l:'20 sec'},{v:30,l:'30 sec ★'},{v:45,l:'45 sec'},{v:60,l:'60 sec'}] },
+  ],
+  codeprep: [
+    { id: 'numQuestions', label: 'Questions', default: 15,
+      options: [{v:10,l:'10 questions'},{v:15,l:'15 questions ★'},{v:20,l:'20 questions'},{v:25,l:'25 questions'}] },
+    { id: 'timePerQuestion', label: 'Time per Question', default: 45,
+      options: [{v:20,l:'20 sec'},{v:30,l:'30 sec'},{v:45,l:'45 sec ★'},{v:60,l:'60 sec'},{v:90,l:'90 sec'}] },
   ],
 };
 

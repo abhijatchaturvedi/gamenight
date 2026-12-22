@@ -55,6 +55,18 @@
         <p>AI &amp; ML interview questions</p>
         <span class="badge">1+ players</span>
       </div>
+      <div class="game-card" data-game="dsa">
+        <div class="game-icon">🧩</div>
+        <h3>DSA Prep</h3>
+        <p>Data structures &amp; algorithms</p>
+        <span class="badge">1+ players</span>
+      </div>
+      <div class="game-card" data-game="codeprep">
+        <div class="game-icon">🔍</div>
+        <h3>Code Detective</h3>
+        <p>Predict output &amp; spot bugs</p>
+        <span class="badge">1+ players</span>
+      </div>
     </div>
   </div>
 
@@ -563,6 +575,7 @@
 
       <div class="quiz-main">
         <div id="quiz-question" class="quiz-question"></div>
+        <pre id="quiz-code" class="quiz-code hidden"><code></code></pre>
 
         <div id="quiz-answer-status" class="quiz-answer-status"></div>
 
@@ -618,6 +631,8 @@
       <button class="rules-tab" data-game="uno">🃏 UNO</button>
       <button class="rules-tab" data-game="quiz">🧠 Quiz</button>
       <button class="rules-tab" data-game="aiprep">🤖 AI Prep</button>
+      <button class="rules-tab" data-game="dsa">🧩 DSA</button>
+      <button class="rules-tab" data-game="codeprep">🔍 Code</button>
     </div>
 
     <!-- Killer Doctor Rules -->
@@ -786,6 +801,33 @@
         <div class="rules-win-card"><span class="win-icon">🤖</span><strong>Highest score at the end wins.</strong> Playing solo? Try to beat your correct-answer count.</div>
       </div>
       <div class="rules-tip">💡 <strong>Tip:</strong> Read the explanations even when you get it right. Interviewers usually ask "why?" next.</div>
+    </div>
+
+    <!-- DSA Prep Rules -->
+    <div id="rules-dsa" class="rules-content">
+      <p class="rules-intro">Data structures &amp; algorithms questions, the kind asked in coding interviews. Play solo or race your friends.</p>
+
+      <h3>📋 Format</h3>
+      <div class="rules-steps">
+        <div class="rules-step"><span class="step-num">1</span><div>Questions cover <strong>complexity, arrays &amp; hashing, linked lists/stacks/queues, trees &amp; heaps, graphs, sorting &amp; searching, and DP/greedy/recursion</strong>.</div></div>
+        <div class="rules-step"><span class="step-num">2</span><div>Some questions show a <strong>code snippet</strong>, e.g. "What's the time complexity of this loop?"</div></div>
+        <div class="rules-step"><span class="step-num">3</span><div>Each game mixes Easy, Medium and Hard questions. Scoring is the same as Quiz: <strong>500–1000 points</strong> for speed, plus <strong>+200</strong> for the first correct answer.</div></div>
+        <div class="rules-step"><span class="step-num">4</span><div>Every answer is followed by a <strong>short explanation</strong>.</div></div>
+      </div>
+      <div class="rules-tip">💡 <strong>Tip:</strong> For complexity questions, count how many times the innermost line runs.</div>
+    </div>
+
+    <!-- Code Detective Rules -->
+    <div id="rules-codeprep" class="rules-content">
+      <p class="rules-intro">Read real code snippets in Python, JavaScript, Java and C++. Predict what they print, what error they throw, or what's wrong with them.</p>
+
+      <h3>📋 Question types</h3>
+      <div class="rules-steps">
+        <div class="rules-step"><span class="step-num">1</span><div><strong>Output:</strong> "What does this code print?" Watch for mutability, scoping, closures, coercion and the event loop. Multi-line output is shown line by line.</div></div>
+        <div class="rules-step"><span class="step-num">2</span><div><strong>Runtime error:</strong> "What happens when this code runs?" Pick the error it raises, or what it does if it runs fine.</div></div>
+        <div class="rules-step"><span class="step-num">3</span><div><strong>Bug hunt:</strong> the code has a bug. Pick the explanation that identifies it.</div></div>
+      </div>
+      <div class="rules-tip">💡 <strong>Tip:</strong> Output answers are exactly what the code prints, and every one was checked by actually running the code.</div>
     </div>
   </div>
 </div>

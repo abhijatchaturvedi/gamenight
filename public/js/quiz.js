@@ -93,6 +93,7 @@ const QUIZ = (() => {
     document.getElementById('quiz-sidebar-list').innerHTML = '';
 
     document.getElementById('quiz-question').textContent = 'Fetching questions…';
+    document.getElementById('quiz-code').classList.add('hidden');
     document.getElementById('quiz-answer-status').textContent = 'This may take a few seconds';
     document.getElementById('quiz-answer-status').className = 'quiz-answer-status';
     document.getElementById('quiz-score-delta').classList.add('hidden');
@@ -135,8 +136,17 @@ const QUIZ = (() => {
     topic.classList.toggle('hidden', !state.topic);
   }
 
+  const LANG_NAMES = { python: 'Python', javascript: 'JavaScript', java: 'Java', cpp: 'C++' };
+
   function renderQuestion() {
     document.getElementById('quiz-question').textContent = state.question;
+    const wrap = document.getElementById('quiz-code');
+    wrap.classList.toggle('hidden', !state.code);
+    if (state.code) {
+      wrap.dataset.lang = LANG_NAMES[state.language] || state.language || '';
+      wrap.querySelector('code').textContent = state.code;
+    }
+    document.querySelector('.quiz-options').classList.toggle('quiz-options-mono', !!state.mono);
   }
 
   function renderOptions() {

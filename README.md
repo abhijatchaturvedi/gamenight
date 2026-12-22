@@ -6,7 +6,7 @@
 [![Socket.io](https://img.shields.io/badge/Socket.io-4.7-010101?style=flat-square&logo=socketdotio)](https://socket.io)
 [![Express](https://img.shields.io/badge/Express-4.18-000000?style=flat-square&logo=express)](https://expressjs.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-7c3aed?style=flat-square)](LICENSE)
-[![Games](https://img.shields.io/badge/games-6-blueviolet?style=flat-square)](#-games)
+[![Games](https://img.shields.io/badge/games-8-blueviolet?style=flat-square)](#-games)
 [![Multiplayer](https://img.shields.io/badge/play-local%20network-0ea5e9?style=flat-square)](#-network-play)
 [![No frameworks](https://img.shields.io/badge/frontend-vanilla%20JS-f59e0b?style=flat-square)](#)
 
@@ -34,6 +34,8 @@ Run one command → share the URL → play instantly.
 | 🃏 | **UNO** | 2+ | Classic card game with skips, reverses, and wild cards |
 | 🧠 | **Quiz** | 2+ | 15-question trivia from the internet — faster answers score more |
 | 🤖 | **AI Interview Prep** | 1+ | AI & ML interview questions with explanations — practice solo or compete |
+| 🧩 | **DSA Prep** | 1+ | Data structures & algorithms interview questions, some with code snippets |
+| 🔍 | **Code Detective** | 1+ | Read code: predict the output, the runtime error, or spot the bug |
 | ⭕ | **Tic Tac Toe** | 2+ | Classic 1v1 with score tracking and match formats |
 | 🎨 | **Scribble** | 3+ | Draw a word while your friends race to guess it |
 
@@ -118,6 +120,8 @@ The room creator can tune settings in the lobby before the game starts. Everyone
 | 🃏 UNO | No configurable settings — standard rules apply |
 | 🧠 Quiz | Questions (10 / 15 / 20 / 25) · Time per question (10 / 15 / 20 / 30 s) |
 | 🤖 AI Interview Prep | Questions (10 / 15 / 20 / 25) · Time per question (15 / 20 / 30 / 45 / 60 s) |
+| 🧩 DSA Prep | Questions (10 / 15 / 20 / 25) · Time per question (15 / 20 / 30 / 45 / 60 s) |
+| 🔍 Code Detective | Questions (10 / 15 / 20 / 25) · Time per question (20 / 30 / 45 / 60 / 90 s) |
 
 ---
 
@@ -138,6 +142,12 @@ The server fetches questions from the [Open Trivia Database](https://opentdb.com
 
 ### 🤖 AI Interview Prep
 Quiz-style practice for AI/ML interviews, playable solo. Questions come from a built-in bank of 600+ questions (100+ per topic, no internet needed) covering ML fundamentals, deep learning, LLMs & GenAI, model evaluation, statistics and MLOps. Each game mixes easy, medium and hard questions, ordered from easiest to hardest, and each question shows its topic. Scoring matches Quiz. After each answer is revealed, a short explanation of the concept is shown for about 9 seconds. To add questions, append entries to the matching topic file in `aiprep/`.
+
+### 🧩 DSA Prep
+Quiz-style data structures and algorithms practice, playable solo. It covers complexity, arrays & hashing, linked lists/stacks/queues, trees & heaps, graphs, sorting & searching, and DP/greedy/recursion (`dsa-questions.js`, 146 questions). Some questions include a code snippet. Scoring and explanations work as in AI Interview Prep.
+
+### 🔍 Code Detective
+Code-reading practice in Python, JavaScript, Java and C++ (`codeprep-questions.js`, 120 questions). There are three question types: **output** (what does it print?), **runtime error** (what happens when it runs?) and **bug hunt** (what's wrong with it?). Snippets are shown in a code block. Every output and runtime-error answer was checked by running the snippet.
 
 ### 🎨 Scribble
 One player draws a secret word on a shared canvas while everyone else types guesses in the chat. Faster correct guesses = more points. The drawer earns bonus points for each correct guesser. Hints appear as time runs low. Roles rotate every turn.
@@ -168,6 +178,8 @@ gamenight/
 ├── aiprep-questions.js  # Loads the AI Interview Prep question bank
 ├── aiprep/              # Question bank, one file per topic
 ├── ratings.js           # All-time Elo ratings (saved to data/ratings.json)
+├── dsa-questions.js     # DSA Prep question bank
+├── codeprep-questions.js # Code Detective question bank
 ├── public/
 │   ├── index.html       # Single-page app shell
 │   ├── style.css        # Dark theme, animations
@@ -177,7 +189,7 @@ gamenight/
 │       ├── tictactoe.js     # Tic Tac Toe client UI
 │       ├── scribble.js      # Scribble canvas + chat
 │       ├── uno.js           # UNO client UI
-│       └── quiz.js          # Quiz + AI Interview Prep client UI
+│       └── quiz.js          # Quiz, AI Interview Prep, DSA Prep, Code Detective UI
 ├── start.bat            # Windows one-click launcher
 ├── start.sh             # macOS / Linux launcher
 └── package.json

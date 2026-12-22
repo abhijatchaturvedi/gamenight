@@ -4,7 +4,12 @@ const { Server } = require('socket.io');
 const path = require('path');
 const os = require('os');
 const { Bonjour } = require('bonjour-service');
-const AI_PREP_QUESTIONS = require('./aiprep-questions');
+// Quiz-style games that use a local question bank instead of the online trivia API.
+const LOCAL_BANKS = {
+  aiprep:   { questions: require('./aiprep-questions'),   revealMs: 9000 },
+  dsa:      { questions: require('./dsa-questions'),      revealMs: 9000 },
+  codeprep: { questions: require('./codeprep-questions'), revealMs: 10000 },
+};
 const ratings = require('./ratings');
 
 const app = express();
@@ -27,6 +32,8 @@ function defaultSettings(gameType) {
     case 'uno':          return {};
     case 'quiz':         return { numQuestions: 15, timePerQuestion: 20 };
     case 'aiprep':       return { numQuestions: 15, timePerQuestion: 30 };
+    case 'dsa':          return { numQuestions: 15, timePerQuestion: 30 };
+    case 'codeprep':     return { numQuestions: 15, timePerQuestion: 45 };
     default:             return {};
   }
 }
@@ -54,8 +61,13 @@ function validateSettings(incoming, gameType) {
       if ([10,15,20,30].includes(n('timePerQuestion'))) out.timePerQuestion = n('timePerQuestion');
       break;
     case 'aiprep':
+    case 'dsa':
       if ([10,15,20,25].includes(n('numQuestions')))     out.numQuestions    = n('numQuestions');
       if ([15,20,30,45,60].includes(n('timePerQuestion'))) out.timePerQuestion = n('timePerQuestion');
+      break;
+    case 'codeprep':
+      if ([10,15,20,25].includes(n('numQuestions')))     out.numQuestions    = n('numQuestions');
+      if ([20,30,45,60,90].includes(n('timePerQuestion'))) out.timePerQuestion = n('timePerQuestion');
       break;
   }
   return out;
@@ -73,8 +85,8 @@ function uniqueCode() { let c; do { c = genCode(); } while (rooms.has(c)); retur
 function getRoom(sid) { const code = playerRooms.get(sid); return code ? rooms.get(code) : null; }
 function clearTimers(room) { (room.timers||[]).forEach(clearTimeout); room.timers = []; }
 function addTimer(room, fn, ms) { if (!room.timers) room.timers = []; const t = setTimeout(fn, ms); room.timers.push(t); return t; }
-function minPlayers(g) { return { tictactoe: 2, killerdoctor: 4, scribble: 3, uno: 2, quiz: 2, aiprep: 1 }[g] ?? 2; }
-const GAME_STARTERS = { tictactoe: startTTT, killerdoctor: startKD, scribble: startScribble, uno: startUno, quiz: startQuiz, aiprep: startQuiz };
+function minPlayers(g) { return { tictactoe: 2, killerdoctor: 4, scribble: 3, uno: 2, quiz: 2, aiprep: 1, dsa: 1, codeprep: 1 }[g] ?? 2; }
+const GAME_STARTERS = { tictactoe: startTTT, killerdoctor: startKD, scribble: startScribble, uno: startUno, quiz: startQuiz, aiprep: startQuiz, dsa: startQuiz, codeprep: startQuiz };
 
 function broadcastLobby(room) {
   io.to(room.code).emit('lobby:update', {
@@ -291,6 +303,8 @@ function sendReconnectState(room, socket) {
       break;
     case 'quiz':
     case 'aiprep':
+    case 'dsa':
+    case 'codeprep':
       if (gs.phase === 'loading') { socket.emit('quiz:state', { phase: 'loading' }); break; }
       socket.emit('quiz:state', quizPublic(gs, room));
       if (gs.phase === 'question' && gs.answers[socket.id])
@@ -318,7 +332,9 @@ function handleAction(room, socket, data) {
     case 'scribble':     scribbleAction(room, socket, data); break;
     case 'uno':          unoAction(room, socket, data); break;
     case 'quiz':
-    case 'aiprep':       quizAction(room, socket, data); break;
+    case 'aiprep':
+    case 'dsa':
+    case 'codeprep':     quizAction(room, socket, data); break;
   }
 }
 
@@ -395,7 +411,9 @@ function onPlayerDisconnect(room, sid, name) {
       break;
     }
     case 'quiz':
-    case 'aiprep': {
+    case 'aiprep':
+    case 'dsa':
+    case 'codeprep': {
       delete gs.scores[sid];
       delete gs.correctCounts?.[sid];
       if (gs.phase === 'question' && room.players.size > 0) {
@@ -1263,14 +1281,13 @@ function endUno(room, winnerId) {
 
 // ─────────────────────────── QUIZ ───────────────────────────
 
-const QUIZ_REVEAL_MS   = 4000;
-const AIPREP_REVEAL_MS = 9000; // longer so players can read the explanation
+const QUIZ_REVEAL_MS = 4000;
 
-// Pick n questions from the local AI/ML bank with a balanced difficulty mix,
+// Pick n questions from a local bank with a balanced difficulty mix,
 // ordered easy → medium → hard, with options shuffled.
-function pickAiPrepQuestions(n) {
+function pickLocalQuestions(bank, n) {
   const diffs = ['easy', 'medium', 'hard'];
-  const pools = Object.fromEntries(diffs.map(d => [d, shuffleArr(AI_PREP_QUESTIONS.filter(q => q.difficulty === d))]));
+  const pools = Object.fromEntries(diffs.map(d => [d, shuffleArr(bank.filter(q => q.difficulty === d))]));
   const picked = { easy: [], medium: [], hard: [] };
   let total = 0, i = 0;
   // Round-robin across difficulties; skips any pool that runs dry.
@@ -1285,6 +1302,9 @@ function pickAiPrepQuestions(n) {
     difficulty: q.difficulty,
     topic: q.topic,
     explanation: q.explanation,
+    code: q.code ?? null,
+    language: q.language ?? null,
+    mono: !!q.mono,
   }));
 }
 
@@ -1319,13 +1339,13 @@ async function startQuiz(room) {
   const scores = {};
   const correctCounts = {};
   [...room.players.keys()].forEach(id => { scores[id] = 0; correctCounts[id] = 0; });
-  const isAiPrep = room.gameType === 'aiprep';
+  const local = LOCAL_BANKS[room.gameType];
   room.gameState = { type: room.gameType, questions: [], currentQ: 0, phase: 'loading', answers: {}, results: null, scores, correctCounts, timeLimitMs, questionStartTime: 0,
-    revealMs: isAiPrep ? AIPREP_REVEAL_MS : QUIZ_REVEAL_MS };
+    revealMs: local?.revealMs ?? QUIZ_REVEAL_MS };
   try {
     let questions;
-    if (isAiPrep) {
-      questions = pickAiPrepQuestions(numQ);
+    if (local) {
+      questions = pickLocalQuestions(local.questions, numQ);
     } else {
       io.to(room.code).emit('quiz:state', { phase: 'loading' });
       questions = await fetchQuizQuestions(numQ);
@@ -1356,6 +1376,9 @@ function quizPublic(gs, room) {
     difficulty: q.difficulty,
     topic: q.topic ?? null,
     question: q.question,
+    code: q.code ?? null,
+    language: q.language ?? null,
+    mono: !!q.mono,
     options: q.options,
     timeLimitMs: gs.timeLimitMs,
     startedAt: gs.questionStartTime,

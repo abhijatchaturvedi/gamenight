@@ -1386,6 +1386,22 @@ input[type="range"] { accent-color: var(--accent); width: 100%; cursor: pointer;
   font-size: 0.72rem; font-weight: 700; padding: 3px 10px; border-radius: 20px;
   background: rgba(14,165,233,.15); color: var(--accent2); border: 1px solid rgba(14,165,233,.35);
 }
+.quiz-code {
+  position: relative; width: 100%; max-width: 720px; margin: 0;
+  background: #0b1020; border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 26px 16px 14px; overflow-x: auto; text-align: left;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 0.88rem; line-height: 1.55; color: #e2e8f0; tab-size: 4;
+}
+.quiz-code::before {
+  content: attr(data-lang); position: absolute; top: 6px; right: 12px;
+  font-size: 0.68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+  font-family: inherit;
+}
+.quiz-options-mono .quiz-opt-text {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 0.88rem; white-space: pre-wrap;
+}
 .quiz-explanation {
   width: 100%; max-width: 640px; text-align: left;
   font-size: 0.9rem; line-height: 1.5; color: var(--text);
